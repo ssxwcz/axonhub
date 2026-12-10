@@ -179,8 +179,8 @@ test('removes stale ZenMux video overrides when an edited channel leaves video f
 
 const configurableFormats = ['openai/chat_completions', 'openai/responses', 'typesafe/systemone', 'openai/decisions'];
 
-test('shows the OpenAI Decisions endpoint for OpenAI and both OpenCode Go channel types', () => {
-  for (const channelType of ['openai', 'opencode_go', 'opencode_go_anthropic']) {
+test('shows the OpenAI Decisions endpoint for OpenAI and every OpenCode Go channel type', () => {
+  for (const channelType of ['openai', 'opencode_go', 'opencode_go_anthropic', 'opencode_go_responses']) {
     const formats = getConfigurableApiFormatsForChannelType(channelType, configurableFormats);
     assert.ok(formats.includes('openai/decisions'), `${channelType} should offer openai/decisions`);
   }
