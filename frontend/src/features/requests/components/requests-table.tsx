@@ -1,15 +1,14 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { memo, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   ColumnFiltersState,
   ColumnOrderState,
+  Row,
   RowData,
   SortingState,
   VisibilityState,
   Updater,
   flexRender,
   getCoreRowModel,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
   getFilteredRowModel,
   getSortedRowModel,
   useReactTable,
@@ -36,6 +35,33 @@ const COLUMN_ORDER_STORAGE_KEY = 'requests-table-column-order';
 const COLUMN_ORDER_STORAGE_VERSION = 1;
 
 const MotionTableRow = motion.create(TableRow);
+
+interface RequestTableRowProps {
+  row: Row<Request>;
+}
+
+const RequestTableRow = memo(function RequestTableRow({ row }: RequestTableRowProps) {
+  const selected = row.getIsSelected();
+
+  return (
+    <MotionTableRow
+      data-state={selected && 'selected'}
+      initial={{ opacity: 0, y: -4 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.15, ease: 'easeOut' }}
+      className='group/row hover:bg-muted/50 data-[state=selected]:bg-muted'
+    >
+      {row.getVisibleCells().map((cell) => (
+        <TableCell
+          key={cell.id}
+          className={`${cell.column.columnDef.meta?.className ?? ''} border-b border-[var(--table-border)] py-3 group-last/row:border-0`}
+        >
+          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+        </TableCell>
+      ))}
+    </MotionTableRow>
+  );
+});
 
 declare module '@tanstack/react-table' {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -129,7 +155,9 @@ export function RequestsTable({
     setDrawerOpen(true);
   }, []);
 
-  const requestsColumns = useRequestsColumns({ onBodyClick: handleBodyClick, onViewDetail });
+  const requestsColumns = useRequestsColumns(
+    useMemo(() => ({ onBodyClick: handleBodyClick, onViewDetail }), [handleBodyClick, onViewDetail])
+  );
   const [sorting, setSorting] = useState<SortingState>([]);
   const isMobile = useIsMobile();
 
@@ -317,8 +345,6 @@ export function RequestsTable({
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getSortedRowModel: getSortedRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
     // Disable client-side pagination since we're using server-side
     manualPagination: true,
     manualFiltering: true, // Enable manual filtering for server-side filtering
@@ -363,33 +389,9 @@ export function RequestsTable({
               {loading ? (
                 <TableSkeleton rows={pageSize} columns={table.getVisibleLeafColumns().length} />
               ) : table.getRowModel().rows?.length ? (
-                <AnimatePresence initial={false} mode='popLayout'>
+                <AnimatePresence initial={false}>
                   {table.getRowModel().rows.map((row) => (
-                    <MotionTableRow
-                      key={row.id}
-                      data-state={row.getIsSelected() && 'selected'}
-                      initial={{ opacity: 0, y: -20, height: 0 }}
-                      animate={{ opacity: 1, y: 0, height: 'auto' }}
-                      exit={{ opacity: 0, height: 0 }}
-                      transition={{
-                        type: 'spring',
-                        stiffness: 500,
-                        damping: 30,
-                        mass: 1,
-                        opacity: { duration: 0.2 },
-                      }}
-                      layout
-                      className='group/row hover:bg-muted/50 data-[state=selected]:bg-muted'
-                    >
-                      {row.getVisibleCells().map((cell) => (
-                        <TableCell
-                          key={cell.id}
-                          className={`${cell.column.columnDef.meta?.className ?? ''} border-b border-[var(--table-border)] py-3 group-last/row:border-0`}
-                        >
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                        </TableCell>
-                      ))}
-                    </MotionTableRow>
+                    <RequestTableRow key={row.id} row={row} />
                   ))}
                 </AnimatePresence>
               ) : (
