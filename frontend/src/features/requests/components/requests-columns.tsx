@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo, useCallback } from 'react';
 import { format } from 'date-fns';
 import { ColumnDef } from '@tanstack/react-table';
 import {
@@ -100,12 +101,14 @@ export function useRequestsColumns(options?: UseRequestsColumnsOptions): ColumnD
   const { navigateWithSearch } = usePaginationSearch({ defaultPageSize: 20 });
   const canManageSecuritySettings = hasSystemScope('write_settings');
 
-  const blockedIPs = securitySettings?.blockedIPs ?? [];
+  const blockedIPs = useMemo(() => securitySettings?.blockedIPs ?? [], [securitySettings?.blockedIPs]);
   const showIPBanIcon = securitySettings?.showRequestLogIPBanIcon === true;
+  const blockIP = updateSecuritySettings.mutateAsync;
+  const isUpdatingSecuritySettings = updateSecuritySettings.isPending;
 
   const normalizeBlockedIPs = (ips: string[]) => Array.from(new Set(ips.map((ip) => ip.trim()).filter((ip) => ip.length > 0)));
 
-  const handleBlockIP = async (clientIP: string) => {
+  const handleBlockIP = useCallback(async (clientIP: string) => {
     const normalizedIP = clientIP.trim();
     if (!normalizedIP) return;
 
@@ -115,15 +118,15 @@ export function useRequestsColumns(options?: UseRequestsColumnsOptions): ColumnD
       return;
     }
 
-    await updateSecuritySettings.mutateAsync({ blockedIPs: nextBlockedIPs });
-  };
+    await blockIP({ blockedIPs: nextBlockedIPs });
+  }, [blockedIPs, blockIP, t]);
 
-  const handleUnblockIP = async (clientIP: string) => {
+  const handleUnblockIP = useCallback(async (clientIP: string) => {
     const normalizedIP = clientIP.trim();
     if (!normalizedIP) return;
 
-    await updateSecuritySettings.mutateAsync({ blockedIPs: blockedIPs.filter((ip) => ip.trim() !== normalizedIP) });
-  };
+    await blockIP({ blockedIPs: blockedIPs.filter((ip) => ip.trim() !== normalizedIP) });
+  }, [blockedIPs, blockIP]);
 
   const openDetail = (requestId: string) => {
     if (options?.onViewDetail) {
@@ -137,7 +140,7 @@ export function useRequestsColumns(options?: UseRequestsColumnsOptions): ColumnD
     });
   };
 
-  const columns: ColumnDef<Request>[] = [
+  const columns = useMemo<ColumnDef<Request>[]>(() => [
     {
       accessorKey: 'id',
       header: ({ column }) => <DataTableColumnHeader column={column} title={t('common.columns.id')} />,
@@ -375,7 +378,7 @@ export function useRequestsColumns(options?: UseRequestsColumnsOptions): ColumnD
                       variant='ghost'
                       size='icon-sm'
                       className='h-6 w-6 shrink-0 text-red-500/80 hover:bg-red-50 hover:text-red-600 dark:text-red-300/80 dark:hover:bg-red-950/30 dark:hover:text-red-300'
-                      disabled={updateSecuritySettings.isPending}
+                      disabled={isUpdatingSecuritySettings}
                       onClick={() => void handleUnblockIP(normalizedIP)}
                       aria-label={t('requests.actions.unblockIP')}
                     >
@@ -392,7 +395,7 @@ export function useRequestsColumns(options?: UseRequestsColumnsOptions): ColumnD
                       variant='ghost'
                       size='icon-sm'
                       className='text-muted-foreground h-6 w-6 shrink-0 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 dark:hover:text-red-300'
-                      disabled={updateSecuritySettings.isPending}
+                      disabled={isUpdatingSecuritySettings}
                       onClick={() => void handleBlockIP(normalizedIP)}
                       aria-label={t('requests.actions.blockIP')}
                     >
@@ -824,7 +827,22 @@ export function useRequestsColumns(options?: UseRequestsColumnsOptions): ColumnD
       ),
       enableHiding: false,
     },
-  ];
+  ], [
+    blockedIPs,
+    canManageSecuritySettings,
+    handleBlockIP,
+    handleUnblockIP,
+    i18n.language,
+    isUpdatingSecuritySettings,
+    locale,
+    metricColors,
+    navigateWithSearch,
+    options,
+    permissions.canViewChannels,
+    settings?.currencyCode,
+    showIPBanIcon,
+    t,
+  ]);
 
   return columns;
 }

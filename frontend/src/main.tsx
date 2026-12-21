@@ -19,6 +19,7 @@ import { toast } from 'sonner';
 import { useAuthStore } from '@/stores/authStore';
 import { getBasePath } from '@/lib/app-path';
 import { getSafeRedirect, shouldRedirectUnauthorizedToSignIn } from '@/lib/auth-redirect';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { handleServerError } from '@/utils/handle-server-error';
 import { FontProvider } from './context/font-context';
 import { SearchProvider } from './context/search-context';
@@ -140,7 +141,9 @@ if (!rootElement.innerHTML) {
         <ThemeProvider defaultTheme='system' defaultColorScheme='claude'>
           <FontProvider>
             <SearchProvider>
-              <RouterProvider router={router} />
+              <TooltipProvider>
+                <RouterProvider router={router} />
+              </TooltipProvider>
             </SearchProvider>
           </FontProvider>
         </ThemeProvider>

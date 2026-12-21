@@ -226,7 +226,11 @@ func (t operationTransactions) MutateOperationContext(ctx context.Context, oc *g
 }
 
 func (t operationTransactions) InterceptResponse(ctx context.Context, next graphql.ResponseHandler) *graphql.Response {
-	if skipGraphqlTransaction(graphql.GetOperationContext(ctx)) {
+	oc := graphql.GetOperationContext(ctx)
+	if skipGraphqlTransaction(oc) {
+		if oc != nil && oc.Operation != nil && oc.Operation.Operation == ast.Query {
+			ctx = withChannelOperationCache(ctx)
+		}
 		return next(ctx)
 	}
 	return t.Transactioner.InterceptResponse(ctx, next)
@@ -338,27 +342,6 @@ var guidTypeToNodeType = map[string]string{
 	ent.TypeTrace:                   trace.Table,
 	ent.TypeDataStorage:             datastorage.Table,
 	ent.TypePrompt:                  prompt.Table,
-}
-
-func getNilableChannel(ctx context.Context, client *ent.Client, channelID int) (*ent.Channel, error) {
-	if channelID == 0 {
-		return nil, nil
-	}
-
-	ch, err := client.Channel.Query().Where(channel.ID(channelID)).First(ctx)
-	if err != nil {
-		if ent.IsNotFound(err) {
-			return nil, nil
-		}
-
-		if errors.Is(err, privacy.Deny) {
-			return nil, nil
-		}
-
-		return nil, fmt.Errorf("failed to load channel: %w", err)
-	}
-
-	return ch, nil
 }
 
 func getNilableUser(ctx context.Context, client *ent.Client, userID int) (*ent.User, error) {

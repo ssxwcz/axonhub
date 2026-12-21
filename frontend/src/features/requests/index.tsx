@@ -193,7 +193,7 @@ function RequestsContent() {
   const { statuses: statusValues, hasRetries } = useMemo(() => splitRequestStatusFilter(statusFilter), [statusFilter]);
 
   // Build where clause with filters
-  const whereClause = (() => {
+  const whereClause = useMemo(() => {
     const where: { [key: string]: any } = {
       ...buildDateRangeWhereClause(dateRange),
     };
@@ -214,7 +214,7 @@ function RequestsContent() {
       where.modelIDContainsFold = debouncedModelIDFilter;
     }
     return Object.keys(where).length > 0 ? where : undefined;
-  })();
+  }, [dateRange, statusValues, sourceFilter, channelFilter, apiKeyFilter, debouncedModelIDFilter]);
 
   const { data, isLoading, refetch } = useRequests({
     ...paginationArgs,
@@ -226,7 +226,7 @@ function RequestsContent() {
     },
   });
 
-  const requests = data?.edges?.map((edge) => edge.node) || [];
+  const requests = useMemo(() => data?.edges?.map((edge) => edge.node) || [], [data?.edges]);
   const pageInfo = data?.pageInfo;
 
   const isFirstPage = !paginationArgs.after && cursorHistory.length === 0;
