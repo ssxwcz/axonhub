@@ -19,6 +19,7 @@ import (
 
 type channelQueryCountingDriver struct {
 	dialect.Driver
+
 	channelQueries atomic.Int64
 }
 
